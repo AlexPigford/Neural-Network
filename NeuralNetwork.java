@@ -396,4 +396,32 @@ public class NeuralNetwork{
         softMax(ans);
         return ans;
     }
+    
+    public static double[] linearlize(double[][] nums){
+        double[] ans = new double[nums.length*nums[0].length];
+        for(int i = 0;i<nums.length;i++){
+            for(int j = 0;j<nums[0].length;j++){
+                ans[i*nums.length+j] = nums[i][j];
+            }
+        }
+        return ans;
+    }
+    
+    public static double[][] delinearlize(double[] nums, int r, int c){
+        double[][] ans = new double[r][c];
+        for(int i = 0;i<r;i++){
+            for(int j = 0;j<c;j++){
+                ans[i][j] = nums[i*c+j];
+            }
+        }
+        return ans;
+    }
+    
+    public double[] calculate(double[][] nums){
+        return calculate(linearlize(nums));
+    }
+    
+    public double[] calculateSoftMax(double[][] nums){
+        return calculateSoftMax(linearlize(nums));
+    }
 }
