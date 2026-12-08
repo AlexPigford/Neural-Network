@@ -401,7 +401,7 @@ public class NeuralNetwork{
         double[] ans = new double[nums.length*nums[0].length];
         for(int i = 0;i<nums.length;i++){
             for(int j = 0;j<nums[0].length;j++){
-                ans[i*nums.length+j] = nums[i][j];
+                ans[i*nums[0].length+j] = nums[i][j];
             }
         }
         return ans;
