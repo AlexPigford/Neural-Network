@@ -1,4 +1,6 @@
 import java.util.*;
+import java.awt.Color;
+
 public class NeuralNetwork{
     Neuron[][] layer;
     double[][] outputs;
@@ -57,7 +59,7 @@ public class NeuralNetwork{
     public void setAll(int inC){
         for(int i = 0;i<layer.length;i++){
             outputs[i] = new double[layer[i].length];
-                deltas[i] = new double[layer[i].length];
+            deltas[i] = new double[layer[i].length];
             for(int j = 0;j<layer[i].length;j++){
                 if(i==0){
                     layer[i][j] = new Neuron(inC,0);
@@ -65,7 +67,7 @@ public class NeuralNetwork{
                 else{
                     layer[i][j] = new Neuron(layer[i-1].length,0);
                 }
-                
+
             }
         }
     }
@@ -360,7 +362,7 @@ public class NeuralNetwork{
             array[randomIndex] = temp;
         }
     }
-    
+
     public static int maxI(double[] nums){
         int max = 0;
         for(int i = 1;i<nums.length;i++){
@@ -370,7 +372,7 @@ public class NeuralNetwork{
         }
         return max;
     }
-    
+
     public static double max(double[] nums){
         double max = nums[0];
         for(int i = 1;i<nums.length;i++){
@@ -378,7 +380,7 @@ public class NeuralNetwork{
         }
         return max;
     }
-    
+
     public static void softMax(double[] nums){
         double max = NeuralNetwork.max(nums);
         double sum = 0;
@@ -390,13 +392,13 @@ public class NeuralNetwork{
             nums[i]/=sum;
         }
     }
-    
+
     public double[] calculateSoftMax(double[] input){
         double[] ans = calculate(input);
         softMax(ans);
         return ans;
     }
-    
+
     public static double[] linearlize(double[][] nums){
         double[] ans = new double[nums.length*nums[0].length];
         for(int i = 0;i<nums.length;i++){
@@ -406,7 +408,7 @@ public class NeuralNetwork{
         }
         return ans;
     }
-    
+
     public static double[][] delinearlize(double[] nums, int r, int c){
         double[][] ans = new double[r][c];
         for(int i = 0;i<r;i++){
@@ -416,10 +418,46 @@ public class NeuralNetwork{
         }
         return ans;
     }
+
+    public static double[][][] convertFromColor(Color[][] image){
+        double[][][] converted = new double[3][][];
+        converted[0] = new double[image.length][image[0].length];
+        for(int i = 0;i<image.length;i++){
+            for(int j = 0;j<image[0].length;j++){
+                converted[0][i][j] = image[i][j].getRed();
+            }
+        }
+        converted[1] = new double[image.length][image[0].length];
+        for(int i = 0;i<image.length;i++){
+            for(int j = 0;j<image[0].length;j++){
+                converted[1][i][j] = image[i][j].getGreen();
+            }
+        }
+        converted[2] = new double[image.length][image[0].length];
+        for(int i = 0;i<image.length;i++){
+            for(int j = 0;j<image[0].length;j++){
+                converted[2][i][j] = image[i][j].getBlue();
+            }
+        }
+        return converted;
+    }
+    
+    public static double[][] convertFrom3d(double[][][] nums){
+        double[][] ans = new double[nums.length*nums[0].length][nums[0][0].length];
+        for(int i = 0;i<nums.length;i++){
+            for(int j = 0;j<nums[0].length;j++){
+                for(int g = 0;g<nums[0][0].length;g++){
+                    ans[i*nums[0].length+j][g] = nums[i][j][g];
+                }
+            }
+        }
+        return ans;
+    }
     
     public double[] calculate(double[][] nums){
         return calculate(linearlize(nums));
     }
+
     
     public double[] calculateSoftMax(double[][] nums){
         return calculateSoftMax(linearlize(nums));
