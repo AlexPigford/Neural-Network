@@ -237,7 +237,7 @@ public class NeuralNetwork{
         }
         return sum/nums.length;
     }
-    
+
     public double loss(ArrayList<Photo>  p){
         double sum = 0;
         for(Photo p1 : p){
@@ -245,7 +245,7 @@ public class NeuralNetwork{
         }
         return sum/p.size();
     }
-    
+
     public double loss(Photo[] p){
         double sum = 0;
         for(Photo p1 : p){
@@ -253,11 +253,11 @@ public class NeuralNetwork{
         }
         return sum/p.length;
     }
-    
+
     public double loss(Photo p){
         return loss(p.input,p.ans);
     }
-    
+
     public double loss(double[] inputs, double[] ans){
         double[] think = calculate(inputs);
         double sum = 0;
@@ -266,7 +266,7 @@ public class NeuralNetwork{
         }
         return sum/ans.length;
     }
-    
+
     public double loss(double[][] inputs, double[][] ans){
         double sum = 0;
         for(int i = 0;i<inputs.length;i++){
@@ -274,21 +274,46 @@ public class NeuralNetwork{
         }
         return sum/inputs.length;
     }
-    
+
     public void train(Photo[] p, double rate){
-        for(Photo p1 : p){
-            train(p1,rate);
+        int[] order = new int[p.length];
+        for(int i = 0;i<order.length;i++){
+            order[i] = i;
+        }
+        shuffleArray(order);
+        for(int i = 0;i<order.length;i++){
+            train(p[order[i]],rate);
         }
     }
-    
+
     public void train(ArrayList<Photo> p, double rate){
-        for(Photo p1 : p){
-            train(p1,rate);
+        int[] order = new int[p.size()];
+        for(int i = 0;i<order.length;i++){
+            order[i] = i;
+        }
+        shuffleArray(order);
+        for(int i = 0;i<order.length;i++){
+            train(p.get(order[i]),rate);
         }
     }
-    
+
     public void train(Photo p, double rate){
         train(p.input,p.ans,rate);
+    }
+    
+    public void trainHand(Photo p, double rate){
+        trainHand(p.input,p.ans,rate);
+    }
+    
+    public void trainHand(ArrayList<Photo> p, double rate){
+        int[] order = new int[p.size()];
+        for(int i = 0;i<order.length;i++){
+            order[i] = i;
+        }
+        shuffleArray(order);
+        for(int i = 0;i<order.length;i++){
+            trainHand(p.get(order[i]),rate);
+        }
     }
     
     public double avgError(double[][] inputs, double[][] targets){
@@ -310,7 +335,7 @@ public class NeuralNetwork{
     public double avgError(double[][] inputs, double[] targets){
         return avg(errors(inputs,targets));
     }
-    
+
     public void trainW2(double[][] inputs, double[] targets, double rate){
         for(int i = 0;i<layer.length;i++){
             for(int j = 0;j<layer[i].length;j++){
@@ -401,15 +426,45 @@ public class NeuralNetwork{
         }
     }
 
+    public void trainHand(double[] nums, double[] ans, double rate){
+        calculate(nums);
+        int last = layer.length - 1;
+        for(int i = 0; i < deltas[last].length; i++){
+            double a = outputs[last][i];
+            int slot = i / 5;
+            if(i % 5 == 0 || ans[slot * 5] > .5){
+                deltas[last][i] = calcD(a, ans[i]);
+            }
+            else{
+                deltas[last][i] = 0;
+            }
+        }
+
+        for(int i = last - 1; i >= 0; i--){
+            for(int j = 0; j < layer[i].length; j++){
+                double b = outputs[i][j];
+                b *= (1 - b);
+                double sum = 0;
+                for(int g = 0; g < layer[i+1].length; g++){
+                    sum += layer[i+1][g].getW(j) * deltas[i+1][g];
+                }
+                deltas[i][j] = b * sum;
+            }
+        }
+        for(int i = 0; i < layer.length; i++){
+            for(int j = 0; j < layer[i].length; j++){
+                for(int g = 0; g < layer[i][j].getNW(); g++){
+                    layer[i][j].changeW(g, -WG(i, j, g, nums) * rate);
+                }
+                layer[i][j].changeB(-BG(i, j) * rate);
+            }
+        }
+    }
+
     public static void shuffleArray(int[] array) {
         Random rand = new Random();
-
-        // Loop backwards from the last element down to index 1
         for (int i = array.length - 1; i > 0; i--) {
-            // Pick a random index from 0 to i (inclusive)
             int randomIndex = rand.nextInt(i + 1);
-
-            // Swap array[i] with the element at the random index
             int temp = array[i];
             array[i] = array[randomIndex];
             array[randomIndex] = temp;
@@ -494,24 +549,24 @@ public class NeuralNetwork{
         }
         return converted;
     }
-    
+
     public static double[][] convertToUseable(BufferedImage im){
-        BufferedImage resized = new BufferedImage(32, 32, im.getType() == 0 ? BufferedImage.TYPE_INT_ARGB : im.getType());
+        BufferedImage resized = new BufferedImage(ImageSize, ImageSize, im.getType() == 0 ? BufferedImage.TYPE_INT_ARGB : im.getType());
         Graphics2D g = resized.createGraphics();
         g.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
-        g.drawImage(im, 0, 0, 32, 32, null);
+        g.drawImage(im, 0, 0, ImageSize, ImageSize, null);
         g.dispose();
         im = resized;
-        int[] rawPixels = im.getRGB(0, 0, 32, 32, null, 0, 32);
-        Color[][] grid = new Color[32][32];
-        for (int y = 0; y < 32; y++) {
-            for (int x = 0; x < 32; x++) {
-                grid[y][x] = new Color(rawPixels[y * 32 + x], true);
+        int[] rawPixels = im.getRGB(0, 0, ImageSize, ImageSize, null, 0, ImageSize);
+        Color[][] grid = new Color[ImageSize][ImageSize];
+        for (int y = 0; y < ImageSize; y++) {
+            for (int x = 0; x < ImageSize; x++) {
+                grid[y][x] = new Color(rawPixels[y * ImageSize + x], true);
             }
         }
         return convertFrom3d(convertFromColor(grid));
     }
-    
+
     public static double[][] convertFrom3d(double[][][] nums){
         double[][] ans = new double[nums.length*nums[0].length][nums[0][0].length];
         for(int i = 0;i<nums.length;i++){
@@ -523,13 +578,32 @@ public class NeuralNetwork{
         }
         return ans;
     }
-    
+
+    public static Color[][] convertToImage(double[][] nums){
+        Color[][] im = new Color[nums.length/3][nums[0].length];
+        for(int i = 0;i<im.length;i++){
+            for(int j = 0;j<im[0].length;j++){
+                im[i][j] = new Color((int)Math.round(nums[i][j]*255),(int)Math.round(nums[i+im.length][j]*255),(int)Math.round(nums[i+im.length*2][j]*255));
+            }
+        }return im;
+    }
+
+    public static BufferedImage convertToBufferedImage(Color[][] colors){
+        BufferedImage im = new BufferedImage(colors[0].length,colors.length,BufferedImage.TYPE_INT_ARGB);
+        for(int i = 0;i<colors.length;i++){
+            for(int j = 0;j<colors[0].length;j++){
+                im.setRGB(j,i,colors[i][j].getRGB());
+            }
+        }
+        return im;
+    }
+
     public double[] calculate(double[][] nums){
         return calculate(linearlize(nums));
     }
 
-    
     public double[] calculateSoftMax(double[][] nums){
         return calculateSoftMax(linearlize(nums));
     }
+    public static int ImageSize = 32;
 }
